@@ -1,0 +1,665 @@
+/*
+ * Paleta: noite azul (estrutura), ameixa (terminal), elixir violeta (ação principal) e ouro
+ * (a marca e o que espera sua confirmação). A cor de cada projeto vem de Sidebar.tsx.
+ */
+:root {
+  --bg: #130d1d;
+  --panel: #11152f;
+  --raised: #1f2550;
+  --line: #303769;
+  --text: #ece6f5;
+  --muted: #a6a8cc;
+  --accent: #d38bff;
+  --elixir: linear-gradient(180deg, #e9a6ff, #b765fb);
+  --ink: #1c0d30;
+  --gold: #f6cd7a;
+  --ok: #6fe3b4;
+  --danger: #ff8f9f;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  color-scheme: dark;
+  scrollbar-color: var(--line) transparent;
+  font:
+    14px/1.45 'Instrument Sans Variable',
+    system-ui,
+    sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+p,
+ul,
+h1,
+h2 {
+  margin: 0;
+  padding: 0;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform 140ms var(--ease-out),
+    border-color 140ms ease,
+    color 140ms ease;
+}
+
+button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
+}
+
+button:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--elixir) border-box;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.app {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  height: 100%;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.brand {
+  color: var(--gold);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 4px;
+  font:
+    600 27px/1 'Grenze Gotisch Variable',
+    serif;
+}
+
+.sidebar-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+
+.sidebar-footer {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.project + .project {
+  margin-top: 16px;
+}
+
+.project-header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  font-weight: 600;
+}
+
+.chevron {
+  width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.chevron::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(-45deg);
+  transition: transform 120ms ease-out;
+}
+
+.chevron[aria-expanded='true']::before {
+  transform: rotate(45deg);
+}
+
+.name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.name-input {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+}
+
+.icon-button {
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 4px;
+  border-color: transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.icon-button:hover {
+  color: var(--text);
+}
+
+button.icon-button:hover:not(.armed, :disabled) {
+  border-color: transparent;
+}
+
+.icon-button.armed {
+  border-color: var(--danger);
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.actions {
+  display: flex;
+}
+
+.project-header .actions,
+.terminal-row > .icon-button {
+  opacity: 0;
+}
+
+.project-header:is(:hover, :focus-within) .actions,
+.terminal-row:is(:hover, :focus-within) > .icon-button {
+  opacity: 1;
+}
+
+.project ul {
+  display: grid;
+  gap: 2px;
+  list-style: none;
+}
+
+.terminal-row {
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+}
+
+.terminal-row:hover {
+  background: var(--raised);
+}
+
+.terminal-row.active {
+  background: color-mix(in srgb, var(--elixir-color) 18%, var(--panel));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--elixir-color) 45%, var(--panel));
+}
+
+.vial {
+  flex: none;
+  margin-right: 4px;
+}
+
+.terminal-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  height: 34px;
+  padding-left: 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.number {
+  min-width: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.terminal-row.active .number {
+  color: var(--elixir-color);
+}
+
+.badge {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--gold);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  transition:
+    transform 200ms var(--ease-out),
+    opacity 200ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.dot.stopped,
+.dot.exited {
+  border: 1.5px solid var(--muted);
+  background: none;
+}
+
+.dot.idle {
+  background: var(--ok);
+}
+
+.dot.working,
+.dot.starting {
+  background: var(--accent);
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.terminals {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-height: 0;
+}
+
+.terminal {
+  position: absolute;
+  inset: 12px 4px 8px 14px;
+}
+
+.welcome {
+  background: radial-gradient(circle at 38% 50%, #1c2459, transparent 55%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 36px;
+  height: 100%;
+  padding: 24px;
+}
+
+.welcome > div:last-child {
+  max-width: 340px;
+}
+
+.welcome h1 {
+  font:
+    600 40px/1.02 'Grenze Gotisch Variable',
+    serif;
+  text-wrap: balance;
+}
+
+.welcome p {
+  margin: 14px 0 22px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.welcome-potion {
+  position: relative;
+  flex: none;
+}
+
+.welcome-potion img {
+  display: block;
+}
+
+.welcome-potion i {
+  position: absolute;
+  top: 52%;
+  left: 46%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ffd3f6;
+  opacity: 0;
+  animation: rise 3.6s linear infinite;
+}
+
+.welcome-potion i:nth-of-type(2) {
+  left: 52%;
+  width: 5px;
+  height: 5px;
+  animation-delay: 1.1s;
+}
+
+.welcome-potion i:nth-of-type(3) {
+  left: 49%;
+  width: 6px;
+  height: 6px;
+  animation-delay: 2.3s;
+}
+
+@keyframes rise {
+  15% {
+    opacity: 0.9;
+  }
+  80%,
+  100% {
+    opacity: 0;
+    transform: translateY(-52px);
+  }
+}
+
+.error,
+.exited {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.error,
+.danger-text {
+  color: var(--danger);
+}
+
+.approval-text {
+  color: var(--gold);
+  font-weight: 600;
+}
+
+.exited {
+  border-top: 1px solid var(--line);
+  border-bottom: 0;
+}
+
+.voice-bar {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  /* Altura fixa: se a barra crescesse, o terminal seria redimensionado a cada mensagem. */
+  height: 84px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.voice-button {
+  min-width: 168px;
+  min-height: 52px;
+  padding: 0 18px 0 14px;
+  font-weight: 600;
+}
+
+.voice-button[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+
+.voice-button:disabled .flask {
+  opacity: 0.5;
+}
+
+/* A cor do líquido diz o estado: âmbar prepara, violeta ouve, azul capta, verde transcreve. */
+.voice-button {
+  --liquid-top: #ff9be8;
+  --liquid-middle: #c65cff;
+  --liquid-bottom: #6a2be0;
+}
+
+.voice-button.loading {
+  --liquid-top: #ffe3a3;
+  --liquid-middle: #ffb04d;
+  --liquid-bottom: #d4632a;
+}
+
+.voice-button.speaking {
+  --liquid-top: #a8f3ff;
+  --liquid-middle: #4fb4ff;
+  --liquid-bottom: #2750d8;
+}
+
+.voice-button.transcribing {
+  --liquid-top: #c8ffe2;
+  --liquid-middle: #4fdba5;
+  --liquid-bottom: #13806f;
+}
+
+.liquid-top {
+  stop-color: var(--liquid-top);
+}
+
+.liquid-middle {
+  stop-color: var(--liquid-middle);
+}
+
+.liquid-bottom {
+  stop-color: var(--liquid-bottom);
+}
+
+.liquid-top,
+.liquid-middle,
+.liquid-bottom {
+  transition: stop-color 240ms ease;
+}
+
+.flask-empty {
+  fill: #171c42;
+}
+
+.voice-button:is(.off, .error) .flask-liquid {
+  opacity: 0.55;
+}
+
+.flask-liquid {
+  transition: transform 160ms var(--ease-out);
+}
+
+.flask-glass {
+  fill: none;
+  stroke: #cdb6f2;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.flask-shine {
+  fill: none;
+  stroke: #fff;
+  stroke-opacity: 0.75;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.flask-bubbles {
+  fill: #fff;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+.voice-button:is(.loading, .transcribing) .flask-bubbles {
+  opacity: 0.85;
+  animation: simmer 900ms linear infinite;
+}
+
+@keyframes simmer {
+  from {
+    transform: translateY(6px);
+  }
+  to {
+    transform: translateY(-14px);
+  }
+}
+
+.voice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.detail {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 13px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  transition: opacity 180ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.ok-text {
+  color: var(--ok);
+}
+
+.button-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.account-dialog {
+  width: min(760px, 90vw);
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: inherit;
+  transition:
+    transform 220ms var(--ease-out),
+    opacity 220ms var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+.account-dialog::backdrop {
+  background: rgb(7 8 24 / 72%);
+}
+
+.account-dialog h2 {
+  margin-bottom: 6px;
+  font-size: 18px;
+}
+
+.account-dialog code {
+  display: block;
+  margin: 14px 0;
+  padding: 12px;
+  border-radius: 6px;
+  background: var(--bg);
+  user-select: all;
+}
+
+.login-terminal {
+  position: relative;
+  height: min(320px, 45vh);
+  margin: 14px 0;
+  border-radius: 6px;
+  background: var(--bg);
+}
+
+/* Menos movimento, não zero: cores e opacidade continuam indicando o estado. */
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled) {
+    transform: none;
+  }
+
+  .flask-liquid,
+  .chevron::before {
+    transition: none;
+  }
+
+  .welcome-potion i,
+  .flask-bubbles {
+    animation: none !important;
+  }
+
+  .badge,
+  .account-dialog {
+    transition-property: opacity;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+}
