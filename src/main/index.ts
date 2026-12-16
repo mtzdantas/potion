@@ -3,11 +3,13 @@ import { app, type BrowserWindow } from 'electron';
 import type { EventContract } from '../shared/ipc';
 import type { Workspace } from '../shared/types';
 import { readAccountStatus } from './claude/cli';
+import { handleMcp } from './claude/mcpServer';
 import { HookServer } from './claude/hookServer';
 import { registerIpc } from './ipc';
 import { SpeechService } from './speech/speechService';
 import { TerminalManager } from './terminal/terminalManager';
 import { createWindow } from './window';
+import { WorkspaceCommands } from './workspace/workspaceCommands';
 import { WorkspaceStore } from './workspace/workspaceStore';
 
 // Pasta própria em desenvolvimento: o Potion instalado pode hospedar os terminais em que o
@@ -30,18 +32,22 @@ const spokenNames = ({ projects }: Workspace) =>
 async function bootstrap(): Promise<void> {
   await app.whenReady();
   const userData = app.getPath('userData');
-  const hooks = await HookServer.start(join(userData, 'hooks'));
   const speech = new SpeechService({
     // Compartilhada entre as versões, para baixar o modelo uma vez só.
     modelsDirectory: process.env.POTION_MODELS ?? join(app.getPath('appData'), 'Potion', 'models'),
     onStatus: (status) => broadcast('voice:status', status),
     onTranscript: (text) => broadcast('voice:transcript', text),
+    onActivate: () => commands.ensureTerminal(),
   });
   const store = new WorkspaceStore(join(userData, 'workspace.json'), (workspace) => {
     broadcast('workspace:changed', workspace);
     speech.setNames(spokenNames(workspace));
   });
   speech.setNames(spokenNames(store.snapshot));
+  const commands = new WorkspaceCommands(store, join(userData, 'inicio'));
+  const hooks = await HookServer.start(join(userData, 'hooks'), (message) =>
+    handleMcp(message, commands),
+  );
   const terminals = new TerminalManager({
     store,
     hooks,
@@ -51,7 +57,7 @@ async function bootstrap(): Promise<void> {
       void readAccountStatus().then((account) => broadcast('account:changed', account)),
   });
 
-  registerIpc({ window: () => window, store, terminals, speech });
+  registerIpc({ window: () => window, store, commands, terminals, speech });
   app.on('will-quit', () => {
     speech.stop();
     terminals.stopAll();

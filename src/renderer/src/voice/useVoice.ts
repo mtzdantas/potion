@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { VoiceStatus, Workspace } from '../../../shared/types';
+import type { VoiceStatus } from '../../../shared/types';
 import { parseVoice } from '../../../shared/voiceIntent';
 import { errorMessage } from '../state/errors';
 import { startCapture, volumeOf } from './capture';
@@ -11,16 +11,29 @@ export interface VoiceFeedback {
   problem: boolean;
 }
 
-const CAPTURING_STATES = new Set<VoiceStatus['state']>(['listening', 'speaking', 'transcribing']);
+const CAPTURING_STATES = new Set<VoiceStatus['state']>([
+  'standby',
+  'listening',
+  'speaking',
+  'transcribing',
+]);
 
-async function execute(text: string, workspace: Workspace): Promise<VoiceFeedback> {
+async function execute(text: string): Promise<VoiceFeedback> {
+  // Sempre o estado atual: ativar a voz pode ter acabado de criar o primeiro terminal.
+  const workspace = await window.potion.invoke('workspace:get');
   const done = (outcome: string, problem = false) => ({
     id: crypto.randomUUID(),
     heard: text,
     outcome,
     problem,
   });
-  const intent = parseVoice(text, workspace);
+  let intent = parseVoice(text, workspace);
+  if (intent.type === 'openFolder') {
+    const path = await window.potion.invoke('folder:open', intent.name);
+    if (path) return done(`Pasta aberta: ${path}`);
+    // Sem correspondência, o próprio Claude procura: ele também sabe abrir pastas no app.
+    intent = { type: 'dictate', text: intent.text };
+  }
   const active = workspace.activeTerminalId;
 
   switch (intent.type) {
@@ -31,9 +44,6 @@ async function execute(text: string, workspace: Workspace): Promise<VoiceFeedbac
       return done(`Não encontrei "${intent.name}" na barra lateral.`, true);
     case 'refused':
       return done(intent.reason, true);
-    case 'stopVoice':
-      await window.potion.invoke('voice:stop');
-      return done('Voz desligada.');
     case 'create': {
       const project = workspace.projects.find(({ terminals }) =>
         terminals.some(({ id }) => id === active),
@@ -69,16 +79,11 @@ async function execute(text: string, workspace: Workspace): Promise<VoiceFeedbac
 
 export type Voice = ReturnType<typeof useVoice>;
 
-export function useVoice(workspace: Workspace | null) {
+export function useVoice() {
   const [status, setStatus] = useState<VoiceStatus>({ state: 'off' });
   const [feedback, setFeedback] = useState<VoiceFeedback | null>(null);
-  const workspaceRef = useRef(workspace);
   const capturingRef = useRef(false);
   const volumeListener = useRef<((volume: number) => void) | null>(null);
-
-  useEffect(() => {
-    workspaceRef.current = workspace;
-  }, [workspace]);
 
   useEffect(() => {
     const offStatus = window.potion.on('voice:status', (next) => {
@@ -86,8 +91,7 @@ export function useVoice(workspace: Workspace | null) {
       setStatus(next);
     });
     const offTranscript = window.potion.on('voice:transcript', (text) => {
-      if (!workspaceRef.current) return;
-      execute(text, workspaceRef.current).then(setFeedback, (error: unknown) =>
+      execute(text).then(setFeedback, (error: unknown) =>
         setFeedback({
           id: crypto.randomUUID(),
           heard: text,
@@ -96,17 +100,19 @@ export function useVoice(workspace: Workspace | null) {
         }),
       );
     });
+    void window.potion.invoke('voice:resume');
     return () => {
       offStatus();
       offTranscript();
     };
   }, []);
 
-  const enabled = status.state !== 'off' && status.state !== 'error';
+  const microphoneOpen = status.state !== 'off' && status.state !== 'error';
+  const active = microphoneOpen && status.state !== 'standby';
 
   // O microfone só fica aberto enquanto a voz está ligada.
   useEffect(() => {
-    if (!enabled) return;
+    if (!microphoneOpen) return;
     let disposed = false;
     let stopCapture: (() => void) | undefined;
     startCapture((frame) => {
@@ -131,16 +137,18 @@ export function useVoice(workspace: Workspace | null) {
       disposed = true;
       stopCapture?.();
     };
-  }, [enabled]);
+  }, [microphoneOpen]);
 
   const toggle = useCallback(async () => {
     setFeedback(null);
     try {
-      await window.potion.invoke(enabled ? 'voice:stop' : 'voice:start');
+      await window.potion.invoke(active ? 'voice:standby' : 'voice:start');
     } catch (error) {
       setStatus({ state: 'error', message: errorMessage(error) });
     }
-  }, [enabled]);
+  }, [active]);
+
+  const closeMicrophone = useCallback(() => window.potion.invoke('voice:stop'), []);
 
   const onVolume = useCallback((listener: (volume: number) => void) => {
     volumeListener.current = listener;
@@ -149,5 +157,5 @@ export function useVoice(workspace: Workspace | null) {
     };
   }, []);
 
-  return { status, feedback, enabled, toggle, onVolume };
+  return { status, feedback, active, microphoneOpen, toggle, closeMicrophone, onVolume };
 }

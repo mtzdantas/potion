@@ -13,7 +13,10 @@ let server: HookServer;
 
 beforeEach(async () => {
   // Espaço e apóstrofo no caminho: o comando passa por um shell.
-  server = await HookServer.start(join(mkdtempSync(join(tmpdir(), "potion d'água ")), 'hooks'));
+  server = await HookServer.start(
+    join(mkdtempSync(join(tmpdir(), "potion d'água ")), 'hooks'),
+    (message) => Promise.resolve({ eco: message }),
+  );
 });
 afterEach(() => server.close());
 
@@ -36,7 +39,7 @@ const event = { hook_event_name: 'PreToolUse', session_id: 's', tool_name: 'Bash
 
 it('entrega o evento e devolve a decisão', async () => {
   const received: HookEvent[] = [];
-  const settings = server.register('t1', (hook) => {
+  const { settings } = server.register('t1', (hook) => {
     received.push(hook);
     return Promise.resolve({ decisao: 'ask' });
   });
@@ -47,13 +50,13 @@ it('entrega o evento e devolve a decisão', async () => {
 });
 
 it('bloqueia a ferramenta se o app não puder avaliá-la', async () => {
-  const settings = server.register('t1', () => Promise.reject(new Error('falha proposital')));
+  const { settings } = server.register('t1', () => Promise.reject(new Error('falha proposital')));
   expect((await runHook(commandFor('PreToolUse', settings), event)).code).toBe(2);
   expect((await runHook(commandFor('Stop', settings), event)).code).toBe(0);
 });
 
 it('recusa chamadas sem o token', () => {
-  const settings = server.register('t1', () => Promise.resolve({}));
+  const { settings } = server.register('t1', () => Promise.resolve({}));
   const config = readFileSync(settings.replace('.json', '.curl'), 'utf8');
   const url = /url = "(.+)"/.exec(config)![1]!;
   const probe = `fetch(${JSON.stringify(url)}, { method: 'POST', body: '{}' }).then((r) => console.log(r.status))`;
@@ -65,6 +68,17 @@ it('recusa chamadas sem o token', () => {
       resolve();
     });
   });
+});
+
+it('encaminha mensagens MCP com o token do arquivo de configuração', async () => {
+  const { mcpConfig } = server.register('t1', () => Promise.resolve({}));
+  const { mcpServers } = JSON.parse(readFileSync(mcpConfig, 'utf8')) as {
+    mcpServers: { potion: { url: string; headers: Record<string, string> } };
+  };
+  const { url, headers } = mcpServers.potion;
+  const response = await fetch(url, { method: 'POST', headers, body: '{"a":1}' });
+  expect(await response.json()).toEqual({ eco: { a: 1 } });
+  expect((await fetch(url, { method: 'POST', body: '{}' })).status).toBe(403);
 });
 
 it('depende do curl, que precisa existir no sistema', () => {

@@ -4,11 +4,13 @@ import { LOGIN_TERMINAL_ID, type InvokeContract, type SendContract } from '../sh
 import { readAccountStatus } from './claude/cli';
 import type { SpeechService } from './speech/speechService';
 import type { TerminalManager } from './terminal/terminalManager';
+import type { WorkspaceCommands } from './workspace/workspaceCommands';
 import type { WorkspaceStore } from './workspace/workspaceStore';
 
 interface Services {
   window: () => BrowserWindow | null;
   store: WorkspaceStore;
+  commands: WorkspaceCommands;
   terminals: TerminalManager;
   speech: SpeechService;
 }
@@ -42,7 +44,13 @@ function listen<K extends keyof SendContract>(
   });
 }
 
-export function registerIpc({ window, store, terminals, speech: speechService }: Services): void {
+export function registerIpc({
+  window,
+  store,
+  commands,
+  terminals,
+  speech: speechService,
+}: Services): void {
   handle('workspace:get', z.tuple([]), () => store.snapshot);
   handle('project:add', z.tuple([]), async () => {
     const parent = window();
@@ -86,12 +94,24 @@ export function registerIpc({ window, store, terminals, speech: speechService }:
 
   handle('account:status', z.tuple([]), readAccountStatus);
 
-  handle('voice:start', z.tuple([]), async () => {
-    const account = await readAccountStatus();
-    if (account.state !== 'connected') throw new Error('Conecte sua conta do Claude primeiro.');
-    speechService.start();
+  handle('folder:open', z.tuple([z.string().min(1).max(500)]), (folder) =>
+    commands.openFolder(folder),
+  );
+
+  const connected = async () => (await readAccountStatus()).state === 'connected';
+  handle('voice:resume', z.tuple([]), async () => {
+    if (store.snapshot.voiceStandby && (await connected())) speechService.waitForWakeWord();
   });
-  handle('voice:stop', z.tuple([]), () => speechService.stop());
+  handle('voice:start', z.tuple([]), async () => {
+    if (!(await connected())) throw new Error('Conecte sua conta do Claude primeiro.');
+    store.setVoiceStandby(true);
+    speechService.activate();
+  });
+  handle('voice:standby', z.tuple([]), () => speechService.waitForWakeWord());
+  handle('voice:stop', z.tuple([]), () => {
+    store.setVoiceStandby(false);
+    speechService.stop();
+  });
   handle('voice:send', z.tuple([id, speech]), (terminalId, text) =>
     terminals.sendVoice(terminalId, text),
   );

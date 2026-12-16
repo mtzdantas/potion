@@ -9,6 +9,8 @@ import type { WorkspaceStore } from '../workspace/workspaceStore';
 import { childEnvironment } from './environment';
 
 const MAX_BACKLOG_CHARS = 400_000;
+const DEFAULT_COLS = 100;
+const DEFAULT_ROWS = 30;
 
 interface RunningTerminal {
   pty: IPty;
@@ -68,6 +70,11 @@ export class TerminalManager {
 
   /** Fala só chega a sessões do Claude; em um shell ela seria executada como comando. */
   sendVoice(id: string, text: string): VoiceSendResult {
+    // Recém-criado por voz, o terminal pode ainda não ter sido aberto pela interface.
+    const isNew = !this.#running.has(id);
+    if (isNew && this.#options.store.findTerminal(id)?.terminal.kind === 'claude') {
+      this.#spawn(id, DEFAULT_COLS, DEFAULT_ROWS);
+    }
     return this.#alive(id)?.claude?.sendVoice(text) ?? 'rejected';
   }
 
@@ -153,8 +160,9 @@ export class TerminalManager {
       onChange: () => this.#emitState(id),
       onConversation: (conversation) => this.#options.store.setSession(id, conversation),
     });
-    const settings = this.#options.hooks.register(id, claude.handleHook);
+    const { settings, mcpConfig } = this.#options.hooks.register(id, claude.handleHook);
     const args = ['--permission-mode', 'manual', '--settings', settings];
+    args.push('--mcp-config', mcpConfig);
     if (sessionId) args.push('--resume', sessionId);
     return { file: this.#claudePath(), args, cwd, claude };
   }

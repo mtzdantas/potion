@@ -19,6 +19,8 @@ export interface Workspace {
   version: 1;
   projects: Project[];
   activeTerminalId: string | null;
+  /** O microfone volta a esperar por "Ei, assistente" quando o app abre. */
+  voiceStandby: boolean;
 }
 
 export type TerminalStatus = 'starting' | 'running' | 'idle' | 'working' | 'approval' | 'exited';
@@ -39,6 +41,7 @@ export type AccountStatus =
 export type VoiceStatus =
   | { state: 'off' }
   | { state: 'loading'; percent: number }
+  | { state: 'standby' }
   | { state: 'listening' }
   | { state: 'speaking' }
   | { state: 'transcribing' }

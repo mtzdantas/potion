@@ -18,7 +18,7 @@ function neighbor(workspace: Workspace, step: 1 | -1): string | undefined {
 
 export function App() {
   const { workspace, states, account, refreshAccount } = usePotion();
-  const voice = useVoice(workspace);
+  const voice = useVoice();
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [restarts, setRestarts] = useState<Record<string, number>>({});
   const [connecting, setConnecting] = useState(false);
@@ -33,8 +33,8 @@ export function App() {
     action.catch((reason: unknown) => setError(errorMessage(reason)));
   }, []);
 
-  const { toggle, enabled } = voice;
-  const canUseVoice = enabled || account?.state === 'connected';
+  const { toggle, microphoneOpen } = voice;
+  const canUseVoice = microphoneOpen || account?.state === 'connected';
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (!event.ctrlKey || !workspace) return;

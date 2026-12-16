@@ -24,7 +24,13 @@ export interface InvokeContract {
   'terminal:start': (terminalId: string, cols: number, rows: number) => string;
   'terminal:states': () => TerminalState[];
   'account:status': () => AccountStatus;
+  'folder:open': (nameOrPath: string) => string | null;
+  /** Retoma a espera por "Ei, assistente", se estava ligada na última vez. */
+  'voice:resume': () => void;
   'voice:start': () => void;
+  /** Encerra a conversa, mas segue esperando por "Ei, assistente". */
+  'voice:standby': () => void;
+  /** Fecha o microfone. */
   'voice:stop': () => void;
   /** Única rota pela qual a voz chega a um terminal. */
   'voice:send': (terminalId: string, text: string) => VoiceSendResult;

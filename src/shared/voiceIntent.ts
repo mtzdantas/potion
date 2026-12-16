@@ -1,3 +1,4 @@
+import { closest, normalize } from './matching';
 import type { Workspace } from './types';
 
 export type VoiceIntent =
@@ -6,7 +7,7 @@ export type VoiceIntent =
   | { type: 'create' }
   | { type: 'interrupt'; followUp: string | null }
   | { type: 'clearQueue' }
-  | { type: 'stopVoice' }
+  | { type: 'openFolder'; name: string; text: string }
   | { type: 'refused'; reason: string }
   | { type: 'dictate'; text: string };
 
@@ -28,47 +29,6 @@ const GO =
 /** Inclui as formas em que "terminal" costuma ser transcrito por engano. */
 const TAB = '(?:termina[lr]?|aba)';
 const MAX_NAME_WORDS = 4;
-const MIN_SIMILARITY = 0.65;
-
-/** Minúsculas, sem acentos nem pontuação, para comparar fala com nomes. */
-export function normalize(text: string): string {
-  return text
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-function editDistance(a: string, b: string): number {
-  let previous = Array.from({ length: b.length + 1 }, (_, index) => index);
-  for (let row = 1; row <= a.length; row += 1) {
-    const current = [row];
-    for (let column = 1; column <= b.length; column += 1) {
-      const substitution = previous[column - 1]! + (a[row - 1] === b[column - 1] ? 0 : 1);
-      current.push(Math.min(previous[column]! + 1, current[column - 1]! + 1, substitution));
-    }
-    previous = current;
-  }
-  return previous[b.length]!;
-}
-
-/** O nome mais parecido com o que foi dito; a transcrição raramente acerta nomes próprios. */
-function closest<T extends { name: string }>(items: T[], spoken: string): T | null {
-  let best: T | null = null;
-  let bestScore = MIN_SIMILARITY;
-  const target = spoken.replaceAll(' ', '');
-  for (const item of items) {
-    const name = normalize(item.name).replaceAll(' ', '');
-    const length = Math.max(name.length, target.length);
-    const score = length === 0 ? 0 : 1 - editDistance(name, target) / length;
-    if (score > bestScore || (score === 1 && best === null)) {
-      best = item;
-      bestScore = score;
-    }
-  }
-  return best;
-}
 
 function parseNumber(spoken: string): number | null {
   const word = spoken.replace(/^numero /, '');
@@ -107,9 +67,6 @@ export function parseVoice(text: string, workspace: Workspace): VoiceIntent {
     /^\s*(?:pare|para|parar|interrompa|interromper)\s*(?:[.!]*\s*$|[,.!;:]\s*(.+)$)/isu.exec(text);
   if (stop) return { type: 'interrupt', followUp: stop[1] ? text.trim() : null };
 
-  if (/^(desligar|desligue|desativar|desative) (a )?voz$|^parar de ouvir$/.test(spoken)) {
-    return { type: 'stopVoice' };
-  }
   if (/^(cancelar|cancele|cancela)( a)?( mensagem| fila)?$/.test(spoken)) {
     return { type: 'clearQueue' };
   }
@@ -134,6 +91,13 @@ export function parseVoice(text: string, workspace: Workspace): VoiceIntent {
     return activate(all[(origin + (forward ? 1 : -1) + all.length) % all.length], 'terminal');
   }
 
+  const folder = new RegExp(
+    `^${GO} (?:para )?(?:o |a |uma? )?(?:pasta|diretorio|repositorio) (?:d[aeo]s? )?(.+)$`,
+  ).exec(spoken)?.[1];
+  if (folder && folder.split(' ').length <= MAX_NAME_WORDS) {
+    return { type: 'openFolder', name: folder, text: text.trim() };
+  }
+
   const target = new RegExp(`^(?:${GO} )?(?:para )?(?:o |a )?(?:(${TAB})|projeto) (.+)$`).exec(
     spoken,
   );
@@ -150,12 +114,9 @@ export function parseVoice(text: string, workspace: Workspace): VoiceIntent {
       if (match || explicit || number !== null) return activate(match, name);
     } else {
       const project = closest(workspace.projects, name);
-      if (project || explicit) {
-        return activate(
-          all.find(({ projectId }) => projectId === project?.id),
-          name,
-        );
-      }
+      const terminal = all.find(({ projectId }) => projectId === project?.id);
+      if (terminal) return activate(terminal, name);
+      if (explicit) return { type: 'openFolder', name, text: text.trim() };
     }
   }
 

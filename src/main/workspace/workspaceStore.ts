@@ -7,6 +7,7 @@ import type { Project, TerminalConfig, TerminalKind, Workspace } from '../../sha
 const workspaceSchema = z.object({
   version: z.literal(1),
   activeTerminalId: z.string().nullable(),
+  voiceStandby: z.boolean().default(false),
   projects: z.array(
     z.object({
       id: z.string(),
@@ -22,6 +23,13 @@ const workspaceSchema = z.object({
       ),
     }),
   ),
+});
+
+const emptyWorkspace = (): Workspace => ({
+  version: 1,
+  projects: [],
+  activeTerminalId: null,
+  voiceStandby: false,
 });
 
 const DEFAULT_NAMES: Record<TerminalKind, string> = { claude: 'Claude', shell: 'Shell' };
@@ -57,12 +65,17 @@ export class WorkspaceStore {
     return null;
   }
 
-  addProject(path: string): Workspace {
-    if (this.#workspace.projects.some((project) => project.path === path)) return this.snapshot;
+  /** Abre a pasta; se ela já for um projeto, volta a um terminal dele. */
+  addProject(path: string, label = basename(path) || path): Workspace {
+    const existing = this.#workspace.projects.find((project) => project.path === path);
+    if (existing) {
+      const [terminal] = existing.terminals;
+      return terminal ? this.activate(terminal.id) : this.addTerminal(existing.id, 'claude');
+    }
     const names = this.#workspace.projects.map(({ name }) => name);
     const project: Project = {
       id: randomUUID(),
-      name: uniqueName(basename(path) || path, names),
+      name: uniqueName(label, names),
       path,
       terminals: [],
     };
@@ -112,6 +125,12 @@ export class WorkspaceStore {
     return this.#commit();
   }
 
+  setVoiceStandby(enabled: boolean): void {
+    if (this.#workspace.voiceStandby === enabled) return;
+    this.#workspace.voiceStandby = enabled;
+    this.#commit();
+  }
+
   setSession(terminalId: string, sessionId: string | undefined): void {
     const found = this.findTerminal(terminalId);
     if (!found || found.terminal.sessionId === sessionId) return;
@@ -146,14 +165,14 @@ export class WorkspaceStore {
   }
 
   #load(): Workspace {
-    if (!existsSync(this.#file)) return { version: 1, projects: [], activeTerminalId: null };
+    if (!existsSync(this.#file)) return emptyWorkspace();
     try {
       return workspaceSchema.parse(JSON.parse(readFileSync(this.#file, 'utf8')));
     } catch (error) {
       const backup = `${this.#file}.corrompido-${Date.now()}`;
       console.error(`Workspace ilegível; cópia preservada em ${backup}`, error);
       renameSync(this.#file, backup);
-      return { version: 1, projects: [], activeTerminalId: null };
+      return emptyWorkspace();
     }
   }
 }

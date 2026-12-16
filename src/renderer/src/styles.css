@@ -1,14 +1,14 @@
 /*
- * Paleta: névoa azul e violeta em movimento (estrutura), ameixa (terminal), elixir violeta (ação principal) e ouro
+ * Paleta: ameixa (todo o fundo), névoa violeta e azul-noite em movimento (moldura), elixir violeta (ação principal) e ouro
  * (a marca e o que espera sua confirmação). A cor de cada projeto vem de Sidebar.tsx.
  */
 :root {
   --bg: #130d1d;
-  --panel: #11152f;
-  --raised: rgb(20 16 54 / 55%);
-  --line: rgb(170 165 255 / 20%);
+  --panel: #1b1329;
+  --raised: rgb(60 42 96 / 42%);
+  --line: rgb(196 170 255 / 16%);
   --text: #ece6f5;
-  --muted: #c0c0e2;
+  --muted: #b9aed0;
   --accent: #d38bff;
   --elixir: linear-gradient(180deg, #e9a6ff, #b765fb);
   --ink: #1c0d30;
@@ -101,63 +101,84 @@ button.primary {
 }
 
 /*
- * Degradês radiais já nascem suaves, sem filter: blur, e só transform é animado: o movimento
- * fica por conta da GPU mesmo com o terminal despejando texto.
+ * Os círculos partem da cor do terminal e só a clareiam, para a moldura e o centro parecerem a
+ * mesma superfície. Degradês radiais já nascem suaves, sem filter: blur, e só transform é
+ * animado: o movimento fica com a GPU mesmo com o terminal despejando texto.
  */
 .mist {
   position: absolute;
   inset: 0;
   z-index: -1;
   overflow: hidden;
-  background: #0d1030;
+  background: var(--bg);
 }
 
 .mist i {
   position: absolute;
-  width: 720px;
-  height: 720px;
+  width: 340px;
+  height: 340px;
   border-radius: 50%;
-  animation: drift 26s ease-in-out infinite alternate;
+  background: radial-gradient(closest-side, var(--glow), transparent);
+  animation: wander 16s ease-in-out infinite;
 }
 
+/* Sidebar */
 .mist i:nth-child(1) {
-  top: -260px;
-  left: -340px;
-  background: radial-gradient(closest-side, #4d25a8, transparent);
-  --to: translate(190px, 240px) scale(1.2);
+  --glow: #43237a;
+  top: -60px;
+  left: -120px;
 }
 
 .mist i:nth-child(2) {
-  bottom: -300px;
-  left: -260px;
-  background: radial-gradient(closest-side, #12487f, transparent);
-  animation-duration: 33s;
-  --to: translate(420px, -170px) scale(1.15);
+  --glow: #26306f;
+  top: 34%;
+  left: -40px;
+  animation-duration: 21s;
+  animation-direction: reverse;
 }
 
 .mist i:nth-child(3) {
-  bottom: -420px;
-  left: 34%;
-  background: radial-gradient(closest-side, #6d2280, transparent);
-  animation-duration: 29s;
-  --to: translate(-340px, -60px) scale(1.25);
+  --glow: #4f2160;
+  bottom: -110px;
+  left: -90px;
+  animation-duration: 18s;
+  animation-delay: -6s;
 }
 
+/* Rodapé */
 .mist i:nth-child(4) {
-  right: -260px;
-  bottom: -470px;
-  background: radial-gradient(closest-side, #0f5c68, transparent);
-  animation-duration: 37s;
-  --to: translate(-420px, -50px) scale(1.2);
+  --glow: #352a80;
+  bottom: -170px;
+  left: 32%;
+  animation-duration: 19s;
+  animation-delay: -11s;
 }
 
-.mist.paused i {
-  animation-play-state: paused;
+.mist i:nth-child(5) {
+  --glow: #5a2358;
+  bottom: -190px;
+  left: 56%;
+  animation-duration: 15s;
+  animation-direction: reverse;
 }
 
-@keyframes drift {
-  to {
-    transform: var(--to);
+.mist i:nth-child(6) {
+  --glow: #1f3a68;
+  right: -60px;
+  bottom: -170px;
+  animation-duration: 23s;
+  animation-delay: -4s;
+}
+
+@keyframes wander {
+  25% {
+    transform: translate(120px, 60px) scale(1.15);
+  }
+  50% {
+    transform: translate(60px, 150px) scale(0.9);
+  }
+  75% {
+    transform: translate(-80px, 70px) scale(1.1);
   }
 }
 
@@ -314,7 +335,7 @@ button.icon-button:hover:not(.armed, :disabled) {
 }
 
 .terminal-row.active {
-  background: color-mix(in srgb, var(--elixir-color) 22%, rgb(13 12 40 / 70%));
+  background: color-mix(in srgb, var(--elixir-color) 22%, rgb(30 20 48 / 70%));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--elixir-color) 55%, transparent);
 }
 
@@ -402,7 +423,6 @@ main {
 }
 
 .terminals {
-  background: var(--bg);
   position: relative;
   overflow: hidden;
   flex: 1;
@@ -414,8 +434,12 @@ main {
   inset: 12px 4px 8px 14px;
 }
 
+/* Sem terminal aberto, a névoa atravessa a tela inteira. */
+.terminals:not(:has(.welcome)) {
+  background: var(--bg);
+}
+
 .welcome {
-  background: radial-gradient(circle at 38% 50%, #1c2459, transparent 55%);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -585,7 +609,7 @@ main {
   fill: #171c42;
 }
 
-.voice-button:is(.off, .error) .flask-liquid {
+.voice-button:is(.off, .error, .standby) .flask-liquid {
   opacity: 0.55;
 }
 

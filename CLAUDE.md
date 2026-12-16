@@ -21,6 +21,9 @@ Você provavelmente está rodando **dentro** do Potion instalado. Nunca encerre 
 - Na dúvida, o `VoiceGate` retém. Mudanças nele exigem teste em `tests/unit/voiceGate.test.ts`.
 - O renderer não é confiável: todo canal de IPC novo entra no contrato de `src/shared/ipc.ts` e
   valida os argumentos com zod em `src/main/ipc.ts`.
+- As ferramentas MCP do app (`mcpServer.ts`) rodam sem pedir permissão: só podem navegar, nunca
+  fechar, apagar ou executar.
+- Em espera, nada que não comece com "Ei, assistente" pode sair do processo de transcrição.
 - O app não lê credenciais do Claude; login é sempre pelo `claude auth login`.
 
 ## Convenções

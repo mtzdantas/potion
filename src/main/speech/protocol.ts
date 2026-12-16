@@ -2,7 +2,9 @@
 export type WorkerRequest =
   | { type: 'audio'; frame: Float32Array }
   /** Nomes de projetos e terminais, para o modelo reconhecê-los em comandos. */
-  | { type: 'names'; names: string[] };
+  | { type: 'names'; names: string[] }
+  /** Em espera, só falas que começam com "Ei, assistente" saem do processo. */
+  | { type: 'standby'; standby: boolean };
 
 export type WorkerEvent =
   | { type: 'progress'; percent: number }

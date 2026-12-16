@@ -4,7 +4,7 @@ import type { Voice } from '../voice/useVoice';
 import { Flask, liquidTransform } from './Flask';
 
 const HOLD_LABELS: Record<HoldReason, string> = {
-  starting: 'o Claude ainda está iniciando',
+  starting: 'o Claude está iniciando ou pedindo, no terminal, que você confie na pasta',
   tool: 'o Claude está executando uma ação',
   dialog: 'há uma pergunta aberta no terminal',
   draft: 'há um texto digitado no prompt',
@@ -21,6 +21,8 @@ function describe(status: VoiceStatus): string {
       return status.percent > 0 && status.percent < 100
         ? `Baixando o modelo de voz, ${status.percent}%`
         : 'Preparando o modelo de voz';
+    case 'standby':
+      return 'Em espera';
     case 'listening':
       return 'Ouvindo';
     case 'speaking':
@@ -33,7 +35,7 @@ function describe(status: VoiceStatus): string {
 }
 
 function baseLevel(status: VoiceStatus): number {
-  if (status.state === 'off' || status.state === 'error') return 0.3;
+  if (['off', 'error', 'standby'].includes(status.state)) return 0.3;
   if (status.state === 'loading') return 0.3 + (status.percent / 100) * (RESTING_LEVEL - 0.3);
   return RESTING_LEVEL;
 }
@@ -41,11 +43,12 @@ function baseLevel(status: VoiceStatus): number {
 /** Orienta quem ainda não falou nada: o que dizer ou o que falta para começar. */
 function hintFor(status: VoiceStatus, account: AccountStatus | null): string | null {
   if (status.state === 'listening') {
-    return 'Fale com o Claude ou diga “próximo terminal”, “terminal 2”, “novo terminal”, “pare”.';
+    return 'Fale com o Claude, diga “abrir a pasta…” ou “terminal 2”. Para encerrar, “câmbio”.';
   }
+  if (status.state === 'standby') return 'Diga “Ei, assistente” e o que você precisa.';
   if (status.state !== 'off' || !account) return null;
   return account.state === 'connected'
-    ? 'Ligue para falar com o Claude e trocar de terminal sem usar as mãos.'
+    ? 'Ative uma vez. Depois, basta dizer “Ei, assistente”.'
     : 'Conecte sua conta do Claude na barra lateral para usar a voz.';
 }
 
@@ -56,12 +59,12 @@ interface Props {
 }
 
 export function VoiceBar({ account, terminal, voice }: Props) {
-  const { status, feedback, enabled, toggle, onVolume } = voice;
+  const { status, feedback, active, microphoneOpen, toggle, closeMicrophone, onVolume } = voice;
   const liquidRef = useRef<SVGGElement>(null);
   const connected = account?.state === 'connected';
   const queued = terminal?.queued ?? [];
   const releasable = terminal?.hold === 'draft' || terminal?.hold === 'menu';
-  const capturing = enabled && status.state !== 'loading';
+  const capturing = active && status.state !== 'loading';
 
   const hint = hintFor(status, account);
 
@@ -80,13 +83,13 @@ export function VoiceBar({ account, terminal, voice }: Props) {
       <button
         type="button"
         className={`voice-button ${status.state}`}
-        aria-pressed={enabled}
-        disabled={!connected && !enabled}
+        aria-pressed={active}
+        disabled={!connected && !microphoneOpen}
         title={connected ? 'Ctrl+Shift+Espaço' : 'Conecte sua conta do Claude para usar a voz'}
         onClick={() => void toggle()}
       >
         <Flask liquidRef={liquidRef} level={baseLevel(status)} />
-        {enabled ? 'Desligar voz' : 'Ativar voz'}
+        {active ? 'Encerrar voz' : 'Ativar voz'}
       </button>
 
       <div className="voice-text" aria-live="polite">
@@ -128,6 +131,11 @@ export function VoiceBar({ account, terminal, voice }: Props) {
             Descartar
           </button>
         </div>
+      )}
+      {microphoneOpen && queued.length === 0 && (
+        <button type="button" onClick={() => void closeMicrophone()}>
+          Desligar microfone
+        </button>
       )}
     </footer>
   );

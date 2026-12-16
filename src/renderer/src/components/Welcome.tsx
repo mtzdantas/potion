@@ -12,7 +12,10 @@ export function Welcome({ onAddProject }: { onAddProject: () => void }) {
       </div>
       <div>
         <h1>Escolha um projeto para começar</h1>
-        <p>O Potion abre um terminal do Claude na pasta. Depois, ative a voz e diga o que fazer.</p>
+        <p>
+          Ou ative a voz e peça: “abra a pasta da loja”. O Claude também abre e troca terminais para
+          você.
+        </p>
         <button type="button" className="primary" onClick={onAddProject}>
           Escolher pasta
         </button>

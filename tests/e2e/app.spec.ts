@@ -12,7 +12,14 @@ const packagedApp = process.env.POTION_E2E_APP;
 
 let app: ElectronApplication;
 
-async function launch(options: { env?: Record<string, string>; args?: string[] } = {}) {
+interface LaunchOptions {
+  env?: Record<string, string>;
+  args?: string[];
+  empty?: boolean;
+  voiceStandby?: boolean;
+}
+
+async function launch(options: LaunchOptions = {}) {
   const root = mkdtempSync(join(tmpdir(), 'potion-e2e-'));
   const userData = join(root, 'dados');
   mkdirSync(userData);
@@ -21,24 +28,27 @@ async function launch(options: { env?: Record<string, string>; args?: string[] }
     join(userData, 'workspace.json'),
     JSON.stringify({
       version: 1,
-      activeTerminalId: CLAUDE_A,
-      projects: [
-        {
-          id: '00000000-0000-4000-8000-00000000000a',
-          name: 'Loja',
-          path: root,
-          terminals: [
-            terminal(CLAUDE_A, 'claude', 'Claude'),
-            terminal(SHELL_A, 'shell', 'Servidor'),
+      voiceStandby: options.voiceStandby ?? false,
+      activeTerminalId: options.empty ? null : CLAUDE_A,
+      projects: options.empty
+        ? []
+        : [
+            {
+              id: '00000000-0000-4000-8000-00000000000a',
+              name: 'Loja',
+              path: root,
+              terminals: [
+                terminal(CLAUDE_A, 'claude', 'Claude'),
+                terminal(SHELL_A, 'shell', 'Servidor'),
+              ],
+            },
+            {
+              id: '00000000-0000-4000-8000-00000000000b',
+              name: 'Site',
+              path: root,
+              terminals: [terminal(CLAUDE_B, 'claude', 'Claude')],
+            },
           ],
-        },
-        {
-          id: '00000000-0000-4000-8000-00000000000b',
-          name: 'Site',
-          path: root,
-          terminals: [terminal(CLAUDE_B, 'claude', 'Claude')],
-        },
-      ],
     }),
   );
   app = await _electron.launch({
@@ -131,10 +141,19 @@ test('sem login, a voz fica indisponível e o app oferece conexão', async () =>
 });
 
 // Baixa cerca de 240 MB na primeira vez: POTION_E2E_VOICE=1 npm run test:e2e
-test('microfone até o Claude, com o modelo real', async () => {
+test('sem nenhuma pasta, ativar a voz já abre um Claude para conversar', async () => {
+  const page = await launch({ empty: true });
+  await page.getByRole('button', { name: 'Ativar voz' }).click();
+  const home = page.getByRole('region', { name: 'Início' });
+  await expect(home.getByText('Claude', { exact: true })).toBeVisible();
+  await expect(page.locator('.xterm-rows')).toContainText('PRONTO');
+});
+
+test('"Ei, assistente" ativa, "câmbio" encerra, com o modelo real', async () => {
   test.skip(process.env.POTION_E2E_VOICE !== '1', 'defina POTION_E2E_VOICE=1');
   test.setTimeout(600_000);
   const page = await launch({
+    voiceStandby: true,
     args: [
       '--use-fake-ui-for-media-stream',
       '--use-fake-device-for-media-stream',
@@ -142,13 +161,17 @@ test('microfone até o Claude, com o modelo real', async () => {
     ],
   });
   await expect(rows(page, CLAUDE_A)).toContainText('PRONTO');
-  await page.getByRole('button', { name: 'Ativar voz' }).click();
-  await expect(page.getByText(/^(Ouvindo|Captando|Transcrevendo)/)).toBeVisible({
-    timeout: 500_000,
-  });
-  // Áudio em laço: "Crie uma função que valida o CPF." e "Próximo terminal.". O ponto em que a
-  // captura começa varia, então a ordem das duas frases também.
   const bar = page.locator('.voice-text');
-  await expect(bar).toContainText(/Próximo terminal.*Aberto:/i, { timeout: 120_000 });
+  await expect(bar).toContainText('Em espera', { timeout: 500_000 });
+
+  // Áudio em laço: "Que dia bonito hoje.", "Ei, assistente, crie uma função que valida o CPF.",
+  // "Próximo terminal." e "Rode os testes do projeto, câmbio."
   await expect(bar).toContainText(/CPF.*Enviado ao Claude/, { timeout: 120_000 });
+  await expect(bar).toContainText(/Próximo terminal.*Aberto: Loja \/ Servidor/i, {
+    timeout: 60_000,
+  });
+  await expect(bar).toContainText(/Em espera.*testes do projeto/, { timeout: 60_000 });
+  await page.getByRole('button', { name: '1 Claude' }).click();
+  await expect(rows(page, CLAUDE_A)).toContainText(/RECEBIDO<.*CPF/);
+  await expect(rows(page, CLAUDE_A)).not.toContainText('bonito');
 });

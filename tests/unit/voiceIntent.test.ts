@@ -4,6 +4,7 @@ import { parseVoice } from '../../src/shared/voiceIntent';
 
 const workspace: Workspace = {
   version: 1,
+  voiceStandby: false,
   activeTerminalId: 'a1',
   projects: [
     {
@@ -75,7 +76,8 @@ describe('parseVoice', () => {
   it.each([
     ['Novo terminal.', 'create'],
     ['Cancelar.', 'clearQueue'],
-    ['Desligar voz.', 'stopVoice'],
+    ['Abra a pasta da clínica nova.', 'openFolder'],
+    ['Abrir o projeto gestão.', 'openFolder'],
   ])('%s é %s', (text, type) => {
     expect(parseVoice(text, workspace).type).toBe(type);
   });

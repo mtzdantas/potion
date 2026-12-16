@@ -22,23 +22,30 @@ instalado e uma conta do Claude com acesso a ele. Se faltar a instalação ou o 
 
 ## Usar
 
-1. Clique em **Adicionar projeto** e escolha uma pasta. Um terminal do Claude abre nela.
-2. Clique em **Ativar voz** (ou `Ctrl+Shift+Espaço`). Na primeira vez, o app baixa o modelo de
-   voz, cerca de 240 MB.
-3. Fale. O texto é enviado ao terminal aberto.
+1. Clique em **Ativar voz** (ou `Ctrl+Shift+Espaço`). Na primeira vez, o app baixa o modelo de
+   voz, cerca de 240 MB. Não é preciso escolher uma pasta antes: o app abre um Claude em "Início".
+2. Fale. O texto vai para o Claude do terminal aberto.
+3. Diga **"câmbio"** para encerrar. O app fica em espera.
+4. Para voltar, diga **"Ei, assistente"**, seguido ou não do pedido. Isso vale também depois de
+   fechar e reabrir o app, até você clicar em **Desligar microfone**.
 
-| Diga                                      | O que acontece                                |
-| ----------------------------------------- | --------------------------------------------- |
-| "Crie um teste para o login"              | Vai para o Claude do terminal aberto          |
-| "Próximo terminal", "Terminal anterior"   | Navega na barra lateral                       |
-| "Terminal 3", "Abrir o terminal Servidor" | Abre pelo número ou pelo nome                 |
-| "Ir para o projeto Loja"                  | Abre o primeiro terminal do projeto           |
-| "Novo terminal"                           | Cria um terminal do Claude no projeto atual   |
-| "Pare"                                    | Interrompe o Claude                           |
-| "Pare, use outra biblioteca"              | Interrompe e envia a nova instrução           |
-| "Cancelar"                                | Descarta mensagens em espera                  |
-| "Desligar voz"                            | Fecha o microfone                             |
-| "Mensagem: próximo terminal"              | Envia ao Claude algo que pareceria um comando |
+| Diga                                         | O que acontece                                  |
+| -------------------------------------------- | ----------------------------------------------- |
+| "Ei, assistente, crie um teste para o login" | Ativa a voz e envia o pedido ao Claude          |
+| "Abrir a pasta da loja"                      | Procura a pasta pelo nome e abre um Claude nela |
+| "Novo terminal"                              | Cria um terminal do Claude no projeto atual     |
+| "Próximo terminal", "Terminal anterior"      | Navega na barra lateral                         |
+| "Terminal 3", "Abrir o terminal Servidor"    | Abre pelo número ou pelo nome                   |
+| "Ir para o projeto Loja"                     | Abre o primeiro terminal do projeto             |
+| "Pare", "Pare, use outra biblioteca"         | Interrompe o Claude, com ou sem nova instrução  |
+| "Cancelar"                                   | Descarta mensagens em espera                    |
+| "Rode os testes, câmbio"                     | Envia o pedido e encerra o modo de voz          |
+| "Mensagem: próximo terminal"                 | Envia ao Claude algo que pareceria um comando   |
+
+Também dá para pedir em linguagem livre ("abre um shell no projeto da loja e volta para cá"): o
+Claude tem ferramentas para abrir pastas e terminais e trocar entre eles.
+
+Na primeira vez em cada pasta, o Claude Code pergunta se você confia nela. Responda pelo teclado.
 
 Duplo clique renomeia projetos e terminais. `Ctrl+PageUp` e `Ctrl+PageDown` trocam de terminal.
 As conversas do Claude são retomadas quando o app reabre.
@@ -51,6 +58,8 @@ As conversas do Claude são retomadas quando o app reabre.
   arquivos, `git push`, `sudo`, publicar pacotes, entre outras. A lista reconhece padrões comuns e
   não é infalível; leia antes de confirmar.
 - **A voz nunca escreve em um terminal comum**, onde viraria comando.
+- **Em espera, o microfone fica aberto**, mas só o que começa com "Ei, assistente" é aproveitado. O
+  resto é descartado na transcrição, sem ser exibido, gravado ou enviado.
 - **O áudio não sai da sua máquina.** A transcrição é local, com o Whisper. O texto vai para o
   Claude, como se você tivesse digitado.
 - **O app não vê sua senha nem seu token.** O login é feito pelo próprio Claude Code.

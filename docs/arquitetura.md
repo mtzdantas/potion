@@ -36,6 +36,19 @@ o `PreToolUse` bloqueia a ferramenta. Rascunhos e menus abertos pelo teclado tam
 O servidor escuta só em `127.0.0.1`, com token aleatório por execução, gravado em arquivo legível
 apenas pelo usuário.
 
+## Espera e conversa
+
+O processo de transcrição tem dois modos. Em **espera**, ele verifica se a fala começa com "Ei,
+assistente" e descarta o resto ali mesmo. A verificação roda duas vezes, com e sem dica de
+vocabulário, porque a dica sozinha poderia transformar um ruído na própria frase. Em **conversa**,
+toda fala segue adiante até um "câmbio" (`src/shared/wakeWord.ts`).
+
+## Ferramentas do app para o Claude
+
+O mesmo servidor local dos hooks expõe um servidor MCP mínimo (`mcpServer.ts`), passado por
+`--mcp-config`. Ele só navega: lista, abre e troca terminais e pastas. Como não pede permissão, não
+deve ganhar nenhuma ferramenta que feche, apague ou execute algo.
+
 ## Limites conhecidos
 
 - `risk.ts` reconhece comandos por padrão de texto. Um script pode esconder uma ação arriscada; a
