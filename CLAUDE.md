@@ -31,7 +31,7 @@ Você provavelmente está rodando **dentro** do Potion instalado. Nunca encerre 
 - Interface: cada ação principal em um clique; só o que destrói algo pede o segundo.
 - Cores e curvas vêm das variáveis no topo de `styles.css`. Fora da marca, dourado
   significa "precisa da sua confirmação".
-- Navegação não tem animação. Anime só `transform` e `opacity`, abaixo de 300 ms, com alternativa
+- A névoa de fundo (`Mist.tsx`) é a única animação contínua. Navegação não tem animação. Anime só `transform` e `opacity`, abaixo de 300 ms, com alternativa
   em `prefers-reduced-motion`.
 
 ## Publicar uma versão

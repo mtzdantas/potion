@@ -1,20 +1,20 @@
 /*
- * Paleta: noite azul (estrutura), ameixa (terminal), elixir violeta (ação principal) e ouro
+ * Paleta: névoa azul e violeta em movimento (estrutura), ameixa (terminal), elixir violeta (ação principal) e ouro
  * (a marca e o que espera sua confirmação). A cor de cada projeto vem de Sidebar.tsx.
  */
 :root {
   --bg: #130d1d;
   --panel: #11152f;
-  --raised: #1f2550;
-  --line: #303769;
+  --raised: rgb(20 16 54 / 55%);
+  --line: rgb(170 165 255 / 20%);
   --text: #ece6f5;
-  --muted: #a6a8cc;
+  --muted: #c0c0e2;
   --accent: #d38bff;
   --elixir: linear-gradient(180deg, #e9a6ff, #b765fb);
   --ink: #1c0d30;
   --gold: #f6cd7a;
   --ok: #6fe3b4;
-  --danger: #ff8f9f;
+  --danger: #ffa8b4;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   color-scheme: dark;
   scrollbar-color: var(--line) transparent;
@@ -100,7 +100,70 @@ button.primary {
   outline-offset: 1px;
 }
 
+/*
+ * Degradês radiais já nascem suaves, sem filter: blur, e só transform é animado: o movimento
+ * fica por conta da GPU mesmo com o terminal despejando texto.
+ */
+.mist {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: #0d1030;
+}
+
+.mist i {
+  position: absolute;
+  width: 720px;
+  height: 720px;
+  border-radius: 50%;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.mist i:nth-child(1) {
+  top: -260px;
+  left: -340px;
+  background: radial-gradient(closest-side, #4d25a8, transparent);
+  --to: translate(190px, 240px) scale(1.2);
+}
+
+.mist i:nth-child(2) {
+  bottom: -300px;
+  left: -260px;
+  background: radial-gradient(closest-side, #12487f, transparent);
+  animation-duration: 33s;
+  --to: translate(420px, -170px) scale(1.15);
+}
+
+.mist i:nth-child(3) {
+  bottom: -420px;
+  left: 34%;
+  background: radial-gradient(closest-side, #6d2280, transparent);
+  animation-duration: 29s;
+  --to: translate(-340px, -60px) scale(1.25);
+}
+
+.mist i:nth-child(4) {
+  right: -260px;
+  bottom: -470px;
+  background: radial-gradient(closest-side, #0f5c68, transparent);
+  animation-duration: 37s;
+  --to: translate(-420px, -50px) scale(1.2);
+}
+
+.mist.paused i {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  to {
+    transform: var(--to);
+  }
+}
+
 .app {
+  position: relative;
+  isolation: isolate;
   display: grid;
   grid-template-columns: 264px minmax(0, 1fr);
   height: 100%;
@@ -111,7 +174,6 @@ button.primary {
   flex-direction: column;
   min-height: 0;
   border-right: 1px solid var(--line);
-  background: var(--panel);
 }
 
 .brand {
@@ -252,8 +314,8 @@ button.icon-button:hover:not(.armed, :disabled) {
 }
 
 .terminal-row.active {
-  background: color-mix(in srgb, var(--elixir-color) 18%, var(--panel));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--elixir-color) 45%, var(--panel));
+  background: color-mix(in srgb, var(--elixir-color) 22%, rgb(13 12 40 / 70%));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--elixir-color) 55%, transparent);
 }
 
 .vial {
@@ -340,6 +402,7 @@ main {
 }
 
 .terminals {
+  background: var(--bg);
   position: relative;
   overflow: hidden;
   flex: 1;
@@ -458,7 +521,6 @@ main {
   height: 84px;
   padding: 0 14px;
   border-top: 1px solid var(--line);
-  background: var(--panel);
 }
 
 .voice-button {
@@ -649,6 +711,7 @@ main {
     transition: none;
   }
 
+  .mist i,
   .welcome-potion i,
   .flask-bubbles {
     animation: none !important;

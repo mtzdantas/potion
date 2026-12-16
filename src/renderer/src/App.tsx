@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { Workspace } from '../../shared/types';
 import { AccountDialog } from './components/AccountDialog';
+import { Mist } from './components/Mist';
 import { Sidebar } from './components/Sidebar';
 import { TerminalView } from './components/TerminalView';
 import { VoiceBar } from './components/VoiceBar';
@@ -59,6 +60,7 @@ export function App() {
 
   return (
     <div className="app">
+      <Mist />
       <Sidebar
         workspace={workspace}
         states={states}
